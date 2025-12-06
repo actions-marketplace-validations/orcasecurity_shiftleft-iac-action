@@ -8,10 +8,14 @@ exit_with_err() {
 
 function run_orca_iac_scan() {
   cd "${GITHUB_WORKSPACE}" || exit_with_err "could not find GITHUB_WORKSPACE: ${GITHUB_WORKSPACE}"
+  git config --global --add safe.directory "$PWD"
   echo "Running Orca IaC scan:"
   echo orca-cli "${GLOBAL_FLAGS[@]}" iac scan "${SCAN_FLAGS[@]}"
   orca-cli "${GLOBAL_FLAGS[@]}" iac scan "${SCAN_FLAGS[@]}"
   export ORCA_EXIT_CODE=$?
+
+  # save exit code on output
+  echo "exit_code=${ORCA_EXIT_CODE}" >>"$GITHUB_OUTPUT"
 }
 
 function set_global_flags() {
@@ -31,17 +35,17 @@ function set_global_flags() {
   if [ "${INPUT_CONFIG}" ]; then
     GLOBAL_FLAGS+=(--config "${INPUT_CONFIG}")
   fi
-  if [ "${INPUT_BASELINE_CONTEXT_KEY}" ]; then
-    GLOBAL_FLAGS+=(--baseline-context-key "${INPUT_BASELINE_CONTEXT_KEY}")
-  fi
-  if [ "${INPUT_DISABLE_BASELINE}" == "true" ]; then
-    GLOBAL_FLAGS+=(--disable-baseline)
-  fi
   if [ "${INPUT_DISABLE_ERR_REPORT}" == "true" ]; then
     GLOBAL_FLAGS+=(--disable-err-report)
   fi
-  if [ "${INPUT_SYNC_BASELINE}" ]; then
-    GLOBAL_FLAGS+=(--sync-baseline "${INPUT_SYNC_BASELINE}")
+  if [ "${INPUT_DISPLAY_NAME}" ]; then
+    GLOBAL_FLAGS+=(--display-name "${INPUT_DISPLAY_NAME}")
+  fi
+  if [ "${INPUT_DEBUG}" == "true" ]; then
+    GLOBAL_FLAGS+=(--debug)
+  fi
+  if [ "${INPUT_LOG_PATH}" ]; then
+    GLOBAL_FLAGS+=(--log-path "${INPUT_LOG_PATH}")
   fi
 }
 
@@ -86,8 +90,11 @@ function set_iac_scan_flags() {
   if [ "${INPUT_PLATFORM}" ]; then
     SCAN_FLAGS+=(--platform "${INPUT_PLATFORM}")
   fi
+  if [ "${INPUT_EXCLUDE_PLATFORM}" ]; then
+    SCAN_FLAGS+=(--exclude-platform "${INPUT_EXCLUDE_PLATFORM}")
+  fi
   if [ "${INPUT_CONTROL_TIMEOUT}" ]; then
-    SCAN_FLAGS+=(--control_timeout "${INPUT_CONTROL_TIMEOUT}")
+    SCAN_FLAGS+=(--control-timeout "${INPUT_CONTROL_TIMEOUT}")
   fi
   if [ "${INPUT_TIMEOUT}" ]; then
     SCAN_FLAGS+=(--timeout "${INPUT_TIMEOUT}")
@@ -115,6 +122,15 @@ function set_iac_scan_flags() {
   fi
   if [ "${INPUT_GENERATE_REGO_INPUT}" ]; then
     SCAN_FLAGS+=(--generate-rego-input "${INPUT_GENERATE_REGO_INPUT}")
+  fi
+  if [ "${INPUT_INCLUDE_COMPRESSED_FILES}" = "true" ]; then
+    SCAN_FLAGS+=(--include-compressed-files)
+  fi
+  if [ "${INPUT_MAX_FILE_SIZE}" ]; then
+    SCAN_FLAGS+=(--max-file-size "${INPUT_MAX_FILE_SIZE}")
+  fi
+  if [ "${INPUT_TERRAFORM_VARS_PATH}" ]; then
+    SCAN_FLAGS+=(--terraform-vars-path "${INPUT_TERRAFORM_VARS_PATH}")
   fi
 }
 
